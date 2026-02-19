@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Логіка Світла: Майстер Одиниць</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;900&family=Marck+Script&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Marck Script', cursive; background-color: #f5f3ff; }
+        .math-font { font-family: 'Inter', sans-serif; }
+        .workspace { background-color: #fffef2; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        sup { font-size: 0.6em; vertical-align: super; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4">
+
+    <header id="main-header" class="text-4xl text-indigo-800 mb-8 mt-10 text-center">
+        Майстер Одиниць Вимірювання 📏
+    </header>
+
+    <div id="app" class="w-full max-w-2xl">
+        <div id="menu" class="flex flex-col gap-4 items-center">
+            <button onclick="startExercise('length')" class="w-full p-5 bg-indigo-500 text-white rounded-2xl text-2xl shadow-lg hover:bg-indigo-600 transition">Довжина (км, м, дм, см, мм)</button>
+            <button onclick="startExercise('area')" class="w-full p-5 bg-purple-500 text-white rounded-2xl text-2xl shadow-lg hover:bg-purple-600 transition">Площа (м², дм², см²)</button>
+            <button onclick="startExercise('volume')" class="w-full p-5 bg-blue-500 text-white rounded-2xl text-2xl shadow-lg hover:bg-blue-600 transition">Об'єм (м³, дм³, см³)</button>
+            <button onclick="startExercise('mass')" class="w-full p-5 bg-orange-400 text-white rounded-2xl text-2xl shadow-lg hover:bg-orange-500 transition">Маса (т, ц, кг, г)</button>
+            <button onclick="startExercise('time')" class="w-full p-5 bg-emerald-500 text-white rounded-2xl text-2xl shadow-lg hover:bg-emerald-600 transition">Час (год, хв, сек)</button>
+        </div>
+
+        <div id="exercise-zone" class="hidden flex flex-col items-center">
+            <div class="workspace w-full p-10 rounded-3xl shadow-xl border-2 border-indigo-100 mb-6">
+                <div class="flex flex-col items-center gap-6">
+                    <div id="question-text" class="text-5xl math-font font-black text-center text-slate-800"></div>
+                    <div class="flex items-center gap-4 text-5xl math-font">
+                        <span class="text-indigo-400">=</span>
+                        <input id="user-answer" type="number" step="any" class="w-48 text-center border-4 border-indigo-200 rounded-2xl p-2 focus:border-indigo-500 outline-none">
+                        <span id="target-unit" class="text-slate-700"></span>
+                    </div>
+                </div>
+
+                <div id="solution-block" class="hidden mt-8 p-6 bg-white border-4 border-indigo-200 rounded-2xl text-xl font-sans text-gray-700">
+                    <h3 class="font-['Marck_Script'] text-3xl text-indigo-600 mb-2">Підказка "Логіки Світла":</h3>
+                    <div id="solution-text"></div>
+                </div>
+            </div>
+
+            <div class="flex gap-4 items-center">
+                <button id="btn-check" onclick="checkAnswer()" class="px-10 py-4 bg-gray-100 text-green-600 border-2 border-green-200 rounded-xl text-3xl font-bold hover:bg-green-50 transition">Перевірити</button>
+                <button id="btn-next" onclick="generateTask()" class="hidden px-10 py-4 bg-orange-400 text-white rounded-xl text-3xl font-bold hover:bg-orange-500 transition">Наступне</button>
+                <button onclick="backToMenu()" class="px-6 py-4 text-indigo-400 text-xl hover:underline">Меню</button>
+            </div>
+            <div class="mt-6 text-2xl text-indigo-800">Бали: <span id="score">0</span></div>
+        </div>
+    </div>
+
+    <script>
+        const data = {
+            length: [
+                {a: 'км', b: 'м', k: 1000}, {a: 'м', b: 'см', k: 100},
+                {a: 'см', b: 'мм', k: 10}, {a: 'м', b: 'дм', k: 10}, {a: 'дм', b: 'см', k: 10}
+            ],
+            area: [
+                {a: 'м²', b: 'дм²', k: 100}, {a: 'дм²', b: 'см²', k: 100}, {a: 'см²', b: 'мм²', k: 100}
+            ],
+            volume: [
+                {a: 'м³', b: 'дм³', k: 1000}, {a: 'дм³', b: 'см³', k: 1000}, {a: 'см³', b: 'мм³', k: 1000}
+            ],
+            mass: [
+                {a: 'т', b: 'кг', k: 1000}, {a: 'кг', b: 'г', k: 1000},
+                {a: 'ц', b: 'кг', k: 100}, {a: 'т', b: 'ц', k: 10}
+            ],
+            time: [
+                {a: 'год', b: 'хв', k: 60}, {a: 'хв', b: 'сек', k: 60}
+            ]
+        };
+
+        let currentTask = {};
+        let score = 0;
+        window.currentType = '';
+
+        function startExercise(type) {
+            window.currentType = type;
+            document.getElementById('menu').classList.add('hidden');
+            document.getElementById('main-header').classList.add('hidden');
+            document.getElementById('exercise-zone').classList.remove('hidden');
+            generateTask();
+        }
+
+        function generateTask() {
+            const options = data[window.currentType];
+            const config = options[Math.floor(Math.random() * options.length)];
+            const isDown = Math.random() > 0.5; 
+            
+            let fromUnit, toUnit, val, result, action;
+
+            if (isDown) {
+                fromUnit = config.a; toUnit = config.b;
+                val = Math.floor(Math.random() * 30) + 1;
+                result = val * config.k;
+                action = 'multiply';
+            } else {
+                fromUnit = config.b; toUnit = config.a;
+                result = Math.floor(Math.random() * 10) + 1;
+                val = result * config.k; 
+                action = 'divide';
+            }
+            
+            currentTask = { fromUnit, toUnit, val, result, k: config.k, action };
+            document.getElementById('question-text').innerHTML = `${val} ${fromUnit}`;
+            document.getElementById('target-unit').innerHTML = toUnit;
+            document.getElementById('user-answer').value = '';
+            document.getElementById('solution-block').classList.add('hidden');
+            document.getElementById('btn-check').classList.remove('hidden');
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('user-answer').focus();
+        }
+
+        function checkAnswer() {
+            const userAns = parseFloat(document.getElementById('user-answer').value);
+            if (userAns === currentTask.result) {
+                score += 10;
+                document.getElementById('score').innerText = score;
+                generateTask();
+            } else {
+                document.getElementById('btn-check').classList.add('hidden');
+                document.getElementById('btn-next').classList.remove('hidden');
+                document.getElementById('solution-block').classList.remove('hidden');
+                
+                const tip = currentTask.action === 'multiply' 
+                    ? `Ми йдемо ВНИЗ (від великого до малого) — тому МНОЖИМО на ${currentTask.k}.`
+                    : `Ми йдемо ВГОРУ (від малого до великого) — тому ДІЛИМО на ${currentTask.k}.`;
+                
+                document.getElementById('solution-text').innerHTML = `
+                    1 ${currentTask.action === 'multiply' ? currentTask.fromUnit : currentTask.toUnit} = ${currentTask.k} ${currentTask.action === 'multiply' ? currentTask.toUnit : currentTask.fromUnit}.<br>
+                    ${tip}<br>
+                    <b>Вірна відповідь:</b> ${currentTask.result} ${currentTask.toUnit}.
+                `;
+            }
+        }
+
+        function backToMenu() {
+            document.getElementById('menu').classList.remove('hidden');
+            document.getElementById('main-header').classList.remove('hidden');
+            document.getElementById('exercise-zone').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
